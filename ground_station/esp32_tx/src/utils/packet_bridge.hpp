@@ -3,4 +3,4 @@
 #include "packet.hpp"
 #include "controller.hpp"
 
-LoraPayload_t convertControllerData(Controller& controller);
+RfbpPayload_t convertControllerData(Controller& controller);

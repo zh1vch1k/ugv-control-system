@@ -144,8 +144,8 @@ void packetDataTransaction(uint8_t addh, uint8_t addl, uint8_t channel,
                            const T& data, 
                            const SpeckContext_t* crypto_ctx, 
                            SpeckSessionCounter_t* tx_cnt) {
-    if constexpr (std::is_same_v<T, LoraPayload_t>) {
-        LoraTxFrame_t tx_frame = encodePacket(data, addh, addl, channel, 0x01, crypto_ctx, tx_cnt);
+    if constexpr (std::is_same_v<T, RfbpPayload_t>) {
+        RfbpTxFrame_t tx_frame = encodePacket(data, addh, addl, channel, 0x01, crypto_ctx, tx_cnt);
 
         sendEbyteRadioFrame(tx_frame);
     }

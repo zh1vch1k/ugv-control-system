@@ -23,7 +23,7 @@ namespace config {
         TIM_CHANNEL_4
     };
 
-    inline constexpr uint32_t USART1_BAUDRATE = 115200;
+    inline constexpr uint32_t USART1_BAUDRATE = 256000;
     inline constexpr uint32_t USART2_BAUDRATE = 115200;
     inline constexpr uint32_t UART4_BAUDRATE  = 115200;
     inline constexpr uint32_t USART6_BAUDRATE = 115200;
@@ -99,6 +99,7 @@ namespace msp {
     bool init_i2c3() noexcept;
     void init_optopairs() noexcept;
     bool init_dma() noexcept;
+    bool start_radar_dma() noexcept;
 
     bool init_all() noexcept;
 

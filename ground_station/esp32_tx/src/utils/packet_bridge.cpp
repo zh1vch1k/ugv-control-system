@@ -1,7 +1,7 @@
 #include "packet_bridge.hpp"
 
-LoraPayload_t convertControllerData(Controller& controller) {
-    LoraPayload_t payload{};
+RfbpPayload_t convertControllerData(Controller& controller) {
+    RfbpPayload_t payload{};
     payload.st_l_ax_x = controller.left_x;
     payload.st_l_ax_y = controller.left_y;
     payload.st_r_ax_x = controller.right_x;

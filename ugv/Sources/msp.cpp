@@ -1,15 +1,12 @@
 #include "msp.hpp"
+#include "it.hpp"
 #include "Modules/Led/led_config.hpp"
 #include <cstdio>
 #include <cstring>
 #include <cmath>
 #include <algorithm>
 
-// ====================================================================================
-//                  ГЛОБАЛЬНЫЕ ХЭНДЛЫ АППАРАТНОЙ ПЕРИФЕРИИ
-// ====================================================================================
 
-// Экземпляр системного таймера тиков HAL (TIM6) для обратной совместимости с Си-вызовами
 TIM_HandleTypeDef htim6 = {};
 
 namespace msp {
@@ -735,6 +732,17 @@ bool init_dma() noexcept
     return true;
 }
 
+bool start_radar_dma() noexcept
+{
+    if (huart1.Instance == nullptr) return false;
+    clear_uart_errors(&huart1);
+    if (HAL_UARTEx_ReceiveToIdle_DMA(&huart1, isr_state::radar_rx_buffer, sizeof(isr_state::radar_rx_buffer)) != HAL_OK) {
+        return false;
+    }
+    __HAL_DMA_DISABLE_IT(&hgpdma1, DMA_IT_HT);
+    return true;
+}
+
 bool init_all() noexcept
 {
     // Включение FPU в CPACR
@@ -757,6 +765,7 @@ bool init_all() noexcept
     init_tim3_motors();
     init_tim4_motors();
     init_dma();
+    start_radar_dma();
 
     return true;
 }

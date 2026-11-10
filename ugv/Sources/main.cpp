@@ -37,6 +37,16 @@ namespace DriveConfig {
     constexpr int16_t SteeringDeadband = 6;
     constexpr uint32_t MinStartingPwm  = 200; 
     constexpr uint32_t MaxArr          = msp::config::PWM_PERIOD;
+    constexpr float    SlewRateStep    = 0.06f; // Плавное нарастание ШИМ: разгон до 100% за ~180-200 мс
+}
+
+static float current_left_power = 0.0f;
+static float current_right_power = 0.0f;
+
+void reset_motor_slew() noexcept {
+    current_left_power = 0.0f;
+    current_right_power = 0.0f;
+    msp::stop_all_motors();
 }
 
 void command_task(uint8_t speed_fwd, uint8_t turn_speed) noexcept {
@@ -46,24 +56,46 @@ void command_task(uint8_t speed_fwd, uint8_t turn_speed) noexcept {
     const int16_t th = (std::abs(throttle) < DriveConfig::ThrottleDeadband) ? 0 : throttle;
     const int16_t st = (std::abs(steering) < DriveConfig::SteeringDeadband) ? 0 : steering;
 
-    if (th == 0 && st == 0) {
-        msp::stop_all_motors();
-        return;
+    float target_left  = 0.0f;
+    float target_right = 0.0f;
+
+    if (th != 0 || st != 0) {
+        const float norm_th = static_cast<float>(th) / 64.0f;
+        const float norm_st = static_cast<float>(st) / 64.0f;
+
+        const float expo_th = 0.6f * (norm_th * norm_th * norm_th) + 0.4f * norm_th;
+        const float expo_st = 0.6f * (norm_st * norm_st * norm_st) + 0.4f * norm_st;
+
+        target_left  = expo_th - expo_st;
+        target_right = expo_th + expo_st;
+
+        const float max_mag = std::max(std::abs(target_left), std::abs(target_right));
+        if (max_mag > 1.0f) {
+            target_left  /= max_mag;
+            target_right /= max_mag;
+        }
     }
 
-    const float norm_th = static_cast<float>(th) / 64.0f;
-    const float norm_st = static_cast<float>(st) / 64.0f;
+    // Slew Rate Limiter (плавная рампа тяги)
+    auto step_slew = [](float& current, float target) noexcept {
+        const float diff = target - current;
+        if (diff > DriveConfig::SlewRateStep) {
+            current += DriveConfig::SlewRateStep;
+        } else if (diff < -DriveConfig::SlewRateStep) {
+            current -= DriveConfig::SlewRateStep;
+        } else {
+            current = target;
+        }
+    };
 
-    const float expo_th = 0.6f * (norm_th * norm_th * norm_th) + 0.4f * norm_th;
-    const float expo_st = 0.6f * (norm_st * norm_st * norm_st) + 0.4f * norm_st;
+    step_slew(current_left_power, target_left);
+    step_slew(current_right_power, target_right);
 
-    float left  = expo_th - expo_st;
-    float right = expo_th + expo_st;
-
-    const float max_mag = std::max(std::abs(left), std::abs(right));
-    if (max_mag > 1.0f) {
-        left  /= max_mag;
-        right /= max_mag;
+    if (std::abs(current_left_power) < 0.02f && std::abs(current_right_power) < 0.02f) {
+        current_left_power = 0.0f;
+        current_right_power = 0.0f;
+        msp::stop_all_motors();
+        return;
     }
 
     auto calc_pwm = [](float power) -> uint32_t {
@@ -73,20 +105,20 @@ void command_task(uint8_t speed_fwd, uint8_t turn_speed) noexcept {
                static_cast<uint32_t>(abs_p * (DriveConfig::MaxArr - DriveConfig::MinStartingPwm));
     };
 
-    const uint32_t pwm_l = calc_pwm(left);
-    const uint32_t pwm_r = calc_pwm(right);
+    const uint32_t pwm_l = calc_pwm(current_left_power);
+    const uint32_t pwm_r = calc_pwm(current_right_power);
 
-    if (left > 0.0f) {
+    if (current_left_power > 0.0f) {
         msp::set_left_motors_pwm(pwm_l, 0);
-    } else if (left < 0.0f) {
+    } else if (current_left_power < 0.0f) {
         msp::set_left_motors_pwm(0, pwm_l);
     } else {
         msp::set_left_motors_pwm(0, 0);
     }
 
-    if (right > 0.0f) {
+    if (current_right_power > 0.0f) {
         msp::set_right_motors_pwm(pwm_r, 0);
-    } else if (right < 0.0f) {
+    } else if (current_right_power < 0.0f) {
         msp::set_right_motors_pwm(0, pwm_r);
     } else {
         msp::set_right_motors_pwm(0, 0);
@@ -162,10 +194,15 @@ int main(void) {
     uint32_t last_i2c_req = 0;
     uint32_t last_accel_log = 0;
     uint32_t last_baud_check = 0;
+    uint32_t last_valid_packet_time = 0;
+
+    uint8_t target_speed_fwd = 64;
+    uint8_t target_turn_speed = 64;
 
     while (1) {
         switch (state) {
             case RadioFSM::IDLE: {
+                reset_motor_slew();
                 msp::clear_uart_errors(&msp::huart2);
                 std::memset(packet_buffer, 0, FRAME_SIZE);
 
@@ -191,6 +228,9 @@ int main(void) {
 
                         active_timeout_count = 0;
                         corrupted_packet_count = 0;
+                        target_speed_fwd = 64;
+                        target_turn_speed = 64;
+                        last_valid_packet_time = HAL_GetTick();
                         state = RadioFSM::ACTIVE;
                     } else {
                         RGBLed::setColor(RgbColor::Yellow);
@@ -213,38 +253,44 @@ int main(void) {
                         const uint32_t ack_resp = STM32_ACK_MAGIC;
                         HAL_UART_Transmit(&msp::huart2, reinterpret_cast<const uint8_t*>(&ack_resp), sizeof(uint32_t), 50);
                         RGBLed::setColor(RgbColor::Cyan);
-                        active_timeout_count = 0;
+                        last_valid_packet_time = HAL_GetTick();
                         break;
                     }
 
                     auto frame = decodePacket(packet_buffer, FRAME_SIZE, &crypto_ctx, &rx_cnt);
                     if (frame.has_value()) {
-                        active_timeout_count = 0;
+                        last_valid_packet_time = HAL_GetTick();
                         corrupted_packet_count = 0;
                         board_led::toggle();
 
                         HAL_UART_Transmit(&msp::huart6, reinterpret_cast<const uint8_t*>(&frame.value()), FRAME_SIZE, 50);
-                        const uint8_t speed_fwd  = frame->payload.st_r_ax_y;
-                        const uint8_t turn_speed = frame->payload.st_r_ax_x;
-                        const uint8_t mode       = frame->mode;
+                        target_speed_fwd  = frame->payload.st_r_ax_y;
+                        target_turn_speed = frame->payload.st_r_ax_x;
+                        const uint8_t mode = frame->mode;
 
                         RGBLed::setColor(static_cast<RgbColor>(mode & 0x07U));
-                        command_task(speed_fwd, turn_speed);
                     } else {
                         RGBLed::setColor(RgbColor::Red);
                         corrupted_packet_count++;
-                        if (corrupted_packet_count >= 3) {
-                            msp::stop_all_motors();
+                        if (corrupted_packet_count >= 5) {
+                            target_speed_fwd = 64;
+                            target_turn_speed = 64;
+                            reset_motor_slew();
                         }
                     }
                 } else {
-                    msp::stop_all_motors();
                     __HAL_UART_SEND_REQ(&msp::huart2, UART_RXDATA_FLUSH_REQUEST);
-                    active_timeout_count++;
-                    if (active_timeout_count >= 100) {
+                    const uint32_t now = HAL_GetTick();
+                    if (now - last_valid_packet_time >= 400) {
+                        target_speed_fwd = 64;
+                        target_turn_speed = 64;
+                        reset_motor_slew();
+                    }
+                    if (now - last_valid_packet_time >= 2500) {
                         RGBLed::setColor(RgbColor::Blue);
                         board_led::off();
                         session_id = 0;
+                        reset_motor_slew();
                         state = RadioFSM::IDLE;
                     }
                 }
@@ -253,13 +299,27 @@ int main(void) {
 
             case RadioFSM::ERROR:
             default: {
-                msp::stop_all_motors();
+                reset_motor_slew();
                 RGBLed::setColor(RgbColor::Red);
                 board_led::off();
                 session_id = 0;
                 state = RadioFSM::IDLE;
                 break;
             }
+        }
+
+        // Плавное обновление мощности двигателей через Slew Rate Limiter
+        if (state == RadioFSM::ACTIVE) {
+            command_task(target_speed_fwd, target_turn_speed);
+        } else {
+            reset_motor_slew();
+        }
+
+        // Прием и вывод данных радара (256000 baud по DMA IDLE)
+        if (isr_state::radar_data_ready.exchange(false, std::memory_order_acq_rel)) {
+            char rdbg[80];
+            std::snprintf(rdbg, sizeof(rdbg), "[RADAR] Packet rx %u bytes\r\n", isr_state::radar_rx_size);
+            msp::uart6_log(rdbg);
         }
 
         if (post.imu_sensor_ok && (HAL_GetTick() - last_i2c_req >= 40)) {

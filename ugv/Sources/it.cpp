@@ -134,6 +134,7 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
         isr_state::radar_rx_size = Size;
         isr_state::radar_data_ready.store(true, std::memory_order_release);
         isr_state::dma_transfer_completed.store(true, std::memory_order_release);
+        msp::start_radar_dma();
     } else if (huart->Instance == UART4) {
         isr_state::uart4_rx_size = Size;
         isr_state::dma_transfer_completed.store(true, std::memory_order_release);
@@ -146,6 +147,7 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
         isr_state::radar_error_flag.store(true, std::memory_order_release);
         __HAL_UART_CLEAR_FLAG(huart, UART_CLEAR_OREF | UART_CLEAR_NEF | UART_CLEAR_PEF | UART_CLEAR_FEF);
         __HAL_UART_SEND_REQ(huart, UART_RXDATA_FLUSH_REQUEST);
+        msp::start_radar_dma();
     } else if (huart->Instance == UART4) {
         isr_state::uart4_error_flag.store(true, std::memory_order_release);
         __HAL_UART_CLEAR_FLAG(huart, UART_CLEAR_OREF | UART_CLEAR_NEF | UART_CLEAR_PEF | UART_CLEAR_FEF);
