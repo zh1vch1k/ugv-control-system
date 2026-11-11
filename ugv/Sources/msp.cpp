@@ -25,8 +25,8 @@ namespace msp {
 
     STM32_I2C_Adapter i2c3_adapter(&hi2c3, I2C3);
     LSM6DS            imu_sensor(i2c3_adapter);
-    WheelEncoder      left_encoder({GPIOE, config::ENCODER_LEFT_PIN, EXTI14_IRQn, 6, 0}, 20, 10);
-    WheelEncoder      right_encoder({GPIOE, config::ENCODER_RIGHT_PIN, EXTI15_IRQn, 6, 0}, 20, 10);
+    WheelEncoder      left_encoder({GPIOE, config::ENCODER_LEFT_PIN, EXTI15_IRQn, 6, 0}, 20, 10);
+    WheelEncoder      right_encoder({GPIOE, config::ENCODER_RIGHT_PIN, EXTI14_IRQn, 6, 0}, 20, 10);
 }
 
 extern "C" {
@@ -522,21 +522,6 @@ void stop_all_motors() noexcept
 
 void set_left_motors_pwm(uint32_t fwd_pwm, uint32_t rev_pwm) noexcept
 {
-    if (htim3.Instance == nullptr) return;
-    if (fwd_pwm > 0) {
-        htim3.Instance->CCR1 = fwd_pwm; htim3.Instance->CCR2 = 0;
-        htim3.Instance->CCR3 = fwd_pwm; htim3.Instance->CCR4 = 0;
-    } else if (rev_pwm > 0) {
-        htim3.Instance->CCR1 = 0;       htim3.Instance->CCR2 = rev_pwm;
-        htim3.Instance->CCR3 = 0;       htim3.Instance->CCR4 = rev_pwm;
-    } else {
-        htim3.Instance->CCR1 = 0;       htim3.Instance->CCR2 = 0;
-        htim3.Instance->CCR3 = 0;       htim3.Instance->CCR4 = 0;
-    }
-}
-
-void set_right_motors_pwm(uint32_t fwd_pwm, uint32_t rev_pwm) noexcept
-{
     if (htim4.Instance == nullptr) return;
     if (fwd_pwm > 0) {
         htim4.Instance->CCR1 = fwd_pwm; htim4.Instance->CCR2 = 0;
@@ -547,6 +532,21 @@ void set_right_motors_pwm(uint32_t fwd_pwm, uint32_t rev_pwm) noexcept
     } else {
         htim4.Instance->CCR1 = 0;       htim4.Instance->CCR2 = 0;
         htim4.Instance->CCR3 = 0;       htim4.Instance->CCR4 = 0;
+    }
+}
+
+void set_right_motors_pwm(uint32_t fwd_pwm, uint32_t rev_pwm) noexcept
+{
+    if (htim3.Instance == nullptr) return;
+    if (fwd_pwm > 0) {
+        htim3.Instance->CCR1 = fwd_pwm; htim3.Instance->CCR2 = 0;
+        htim3.Instance->CCR3 = fwd_pwm; htim3.Instance->CCR4 = 0;
+    } else if (rev_pwm > 0) {
+        htim3.Instance->CCR1 = 0;       htim3.Instance->CCR2 = rev_pwm;
+        htim3.Instance->CCR3 = 0;       htim3.Instance->CCR4 = rev_pwm;
+    } else {
+        htim3.Instance->CCR1 = 0;       htim3.Instance->CCR2 = 0;
+        htim3.Instance->CCR3 = 0;       htim3.Instance->CCR4 = 0;
     }
 }
 
@@ -902,10 +902,10 @@ CheckResult check_peripherals(bool log_to_uart6) noexcept
     }
 
     // 6. Проверка оптопар (энкодеры колес)
-    GPIO_PinState p14 = HAL_GPIO_ReadPin(GPIOE, config::ENCODER_LEFT_PIN);
-    GPIO_PinState p15 = HAL_GPIO_ReadPin(GPIOE, config::ENCODER_RIGHT_PIN);
-    res.optopair_left_ok  = (p14 == GPIO_PIN_SET || p14 == GPIO_PIN_RESET);
-    res.optopair_right_ok = (p15 == GPIO_PIN_SET || p15 == GPIO_PIN_RESET);
+    GPIO_PinState p_left  = HAL_GPIO_ReadPin(GPIOE, config::ENCODER_LEFT_PIN);
+    GPIO_PinState p_right = HAL_GPIO_ReadPin(GPIOE, config::ENCODER_RIGHT_PIN);
+    res.optopair_left_ok  = (p_left == GPIO_PIN_SET || p_left == GPIO_PIN_RESET);
+    res.optopair_right_ok = (p_right == GPIO_PIN_SET || p_right == GPIO_PIN_RESET);
 
     // 7. Проверка DMA
     res.dma_ok = __HAL_RCC_GPDMA1_IS_CLK_ENABLED();
@@ -943,13 +943,13 @@ CheckResult check_peripherals(bool log_to_uart6) noexcept
         uart6_log(log_buf);
 
         std::snprintf(log_buf, sizeof(log_buf),
-                      "[%s] Left PWM  (TIM3): 4 kHz, 4 Channels (PA6, PA7, PB0, PB1)\r\n",
-                      res.tim3_motors_ok ? " OK " : "FAIL");
+                      "[%s] Left PWM  (TIM4): 4 kHz, 4 Channels (PB6, PB7, PB8, PB9)\r\n",
+                      res.tim4_motors_ok ? " OK " : "FAIL");
         uart6_log(log_buf);
 
         std::snprintf(log_buf, sizeof(log_buf),
-                      "[%s] Right PWM (TIM4): 4 kHz, 4 Channels (PB6, PB7, PB8, PB9)\r\n",
-                      res.tim4_motors_ok ? " OK " : "FAIL");
+                      "[%s] Right PWM (TIM3): 4 kHz, 4 Channels (PA6, PA7, PB0, PB1)\r\n",
+                      res.tim3_motors_ok ? " OK " : "FAIL");
         uart6_log(log_buf);
 
         std::snprintf(log_buf, sizeof(log_buf),
@@ -988,9 +988,9 @@ CheckResult check_peripherals(bool log_to_uart6) noexcept
         }
 
         std::snprintf(log_buf, sizeof(log_buf),
-                      "[%s] Wheel Encoders  : Left (PE14)=%d, Right (PE15)=%d\r\n",
+                      "[%s] Wheel Encoders  : Left (PE15)=%d, Right (PE14)=%d\r\n",
                       (res.optopair_left_ok && res.optopair_right_ok) ? " OK " : "FAIL",
-                      p14, p15);
+                      p_left, p_right);
         uart6_log(log_buf);
 
         std::snprintf(log_buf, sizeof(log_buf),

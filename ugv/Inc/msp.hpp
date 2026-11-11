@@ -38,8 +38,8 @@ namespace config {
     inline constexpr uint8_t REG_LSM6_CTRL3_C   = 0x12;
     inline constexpr uint8_t REG_LSM6_OUTX_L_XL = 0x28;
 
-    inline constexpr uint16_t ENCODER_LEFT_PIN  = GPIO_PIN_14;
-    inline constexpr uint16_t ENCODER_RIGHT_PIN = GPIO_PIN_15;
+    inline constexpr uint16_t ENCODER_LEFT_PIN  = GPIO_PIN_15;
+    inline constexpr uint16_t ENCODER_RIGHT_PIN = GPIO_PIN_14;
 }
 
 struct CheckResult {

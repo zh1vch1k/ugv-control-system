@@ -127,7 +127,7 @@ void command_task(uint8_t speed_fwd, uint8_t turn_speed) noexcept {
 
 void test_tim3_motors_ladder() noexcept {
     msp::uart6_log("\r\n=======================================================\r\n");
-    msp::uart6_log("[TEST] STARTING TIM3 (LEFT MOTORS: PA6, PA7, PB0, PB1)\r\n");
+    msp::uart6_log("[TEST] STARTING TIM3 (RIGHT MOTORS: PA6, PA7, PB0, PB1)\r\n");
     msp::uart6_log("=======================================================\r\n");
 
     msp::stop_all_motors();
@@ -145,7 +145,7 @@ void test_tim3_motors_ladder() noexcept {
         std::snprintf(msg, sizeof(msg), "  -> Forward PWM = %lu / 999 (%lu%%)\r\n", pwm, (pwm * 100) / 999);
         msp::uart6_log(msg);
 
-        msp::set_left_motors_pwm(pwm, 0);
+        msp::set_right_motors_pwm(pwm, 0);
         board_led::toggle();
         HAL_Delay(1200);
     }
@@ -163,7 +163,7 @@ void test_tim3_motors_ladder() noexcept {
         std::snprintf(msg, sizeof(msg), "  -> Reverse PWM = %lu / 999 (%lu%%)\r\n", pwm, (pwm * 100) / 999);
         msp::uart6_log(msg);
 
-        msp::set_left_motors_pwm(0, pwm);
+        msp::set_right_motors_pwm(0, pwm);
         board_led::toggle();
         HAL_Delay(1200);
     }
