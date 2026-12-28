@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UGV-C2 // Ground Control Station</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- TOP COMMAND RIBBON -->
+  <header class="topbar">
+    <div class="tb-left">
+      <span class="status-led" id="status-dot"></span>
+      <span class="brand-name">UGV-C2</span>
+      <span class="state-chip chip-warn" id="rfbp-fsm-chip">IDLE</span>
+      <span class="brand-sub" id="post-banner">POST: WAITING</span>
+    </div>
+
+    <div class="tb-controls">
+      <select id="mode-select" aria-label="Telemetry Source">
+        <option value="demo">SRC: DEMO</option>
+        <option value="serial">SRC: SERIAL</option>
+        <option value="udp">SRC: UDP</option>
+      </select>
+
+      <div id="serial-controls" class="inline-group hidden">
+        <select id="port-select" aria-label="Serial Port"></select>
+        <button id="refresh-ports-btn" class="btn btn-flat" title="Refresh serial ports">REF</button>
+        <select id="baud-select" aria-label="Baudrate">
+          <option value="115200" selected>115200</option>
+          <option value="9600">9600</option>
+          <option value="256000">256000</option>
+        </select>
+      </div>
+
+      <div id="udp-controls" class="inline-group hidden">
+        <label class="udp-label">PORT
+          <input id="udp-port-input" type="number" value="14550" min="1024" max="65535" />
+        </label>
+      </div>
+
+      <button id="connect-btn" class="btn btn-exec">LINK</button>
+      <button id="disconnect-btn" class="btn btn-abort" disabled>ABORT</button>
+      <button id="rec-btn" class="btn btn-rec" title="Record black-box JSONL telemetry session">
+        <span class="rec-dot"></span><span id="rec-label">REC</span>
+      </button>
+      <button id="devices-open-btn" class="btn btn-flat" title="Open Device &amp; System Health Window (STM32 POST + RPi5 Hailo-8 + C++ Core)">
+        DEVICES <em id="dev-badge-cnt" class="dev-cnt">0/0</em>
+      </button>
+      <button id="mission-open-btn" class="btn btn-flat" title="Open Mission Planner Window (Milestones &amp; Triggers)">MISSION</button>
+    </div>
+
+    <div class="tb-right">
+      <div class="layout-switch" role="group" aria-label="Workspace Layout">
+        <button class="btn-mini active" data-layout="split" title="Balanced Camera + Map">SPLIT</button>
+        <button class="btn-mini" data-layout="cam" title="Prioritize Optical Feed">CAM+</button>
+        <button class="btn-mini" data-layout="map" title="Prioritize Tactical Map">MAP+</button>
+      </div>
+      <div class="meta-strip">
+        <span><i class="mk">LOSS</i> <b id="rf-loss-val">0.0%</b></span>
+        <span><i class="mk">RX</i> <b id="pkt-count">0</b></span>
+        <span><i class="mk">AGE</i> <b id="pkt-age">--</b></span>
+        <span class="hidden" id="link-mode">IDLE</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- NON-BLOCKING TACTICAL ALERT RIBBON -->
+  <div id="alert-strip" class="alert-strip hidden" role="status" aria-live="assertive">
+    <div id="alert-list" class="alert-list"></div>
+    <button id="alert-mute-btn" class="btn-mini" title="Toggle audible beep on CRIT alerts">BEEP: OFF</button>
+  </div>
+
+  <!-- MOBILE / NARROW VIEWPORT QUICK JUMP BAR -->
+  <nav class="mobile-nav" aria-label="Section Quick Jump">
+    <a href="#sec-cam">CAM0</a>
+    <a href="#sec-map">TAC-MAP</a>
+    <a href="#sec-helm">HELM</a>
+    <a href="#sec-sensors">TELEMETRY</a>
+    <a href="#sec-logs">LOG</a>
+  </nav>
+
+  <div id="error-banner" class="error-banner hidden"></div>
+
+  <!-- MAIN TACTICAL WORKSPACE -->
+  <main class="workspace" id="workspace" data-layout="split">
+    <!-- ZONE A: SITUATIONAL AWARENESS (OPTICAL FEED + TAC-MAP) -->
+    <section class="stage-zone">
+      <!-- Optical Sensor Feed -->
+      <article class="pane pane-cam" id="sec-cam">
+        <div class="pane-bar">
+          <span class="pane-title">CAM0 // EO-VISION (RPi5)</span>
+          <span class="pane-meta" id="cam-spec-meta">640x360@30 · H.264/TS · :1221</span>
+          <div class="pane-actions">
+            <button id="cam-bbox-btn" class="btn-mini" title="Toggle Vector Hailo-8 BBox Overlay from UDP :1222">BBOX</button>
+            <button id="cam-cfg-btn" class="btn-mini" title="Configure RPi5 Video Source (UDP/RTSP/SRT/TEST)">SRC</button>
+            <button id="cam-toggle-btn" class="btn-mini btn-go" title="Start / Stop RPi5 Video Receiver">LINK</button>
+            <span class="state-chip chip-warn" id="video-status-badge">STANDBY</span>
+          </div>
+        </div>
+
+        <div id="cam-cfg-bar" class="cam-cfg-bar hidden">
+          <select id="cam-mode-select" aria-label="Video Transport Mode">
+            <option value="udp">UDP MPEG-TS</option>
+            <option value="url">RTSP / SRT URL</option>
+            <option value="test">TEST PATTERN</option>
+          </select>
+          <input id="cam-port-input" type="number" value="1221" min="1" max="65535" aria-label="Video UDP Port" />
+          <input id="cam-url-input" type="text" class="hidden" placeholder="rtsp://192.168.1.50:8554/rpi5" aria-label="Video Stream URL" />
+          <label class="cam-mini-lbl">META
+            <input id="cam-meta-port-input" type="number" value="1222" min="0" max="65535" aria-label="Vision Metadata UDP Port" />
+          </label>
+          <button id="cam-apply-btn" class="btn-mini btn-go">APPLY</button>
+          <div class="cam-presets">
+            <button class="btn-mini" data-cam-preset="udp" title="Raw UDP MPEG-TS :1221">TS:1221</button>
+            <button class="btn-mini" data-cam-preset="rtsp" title="MediaMTX RTSP :8554/rpi5">RTSP</button>
+            <button class="btn-mini" data-cam-preset="srt" title="MediaMTX SRT :8890">SRT</button>
+            <button class="btn-mini" data-cam-preset="test" title="Local FFmpeg Test Pattern">TEST</button>
+          </div>
+          <span class="cam-cfg-diag" id="cam-cfg-diag">LAN: -- | REPO: --</span>
+        </div>
+
+        <div class="camera-viewport" id="camera-viewport">
+          <img id="video-stream-img" class="hidden" alt="UGV Optical Stream" />
+          <canvas id="cam-bbox-canvas" class="cam-bbox-canvas hidden"></canvas>
+
+          <div class="corner corner-tl"></div>
+          <div class="corner corner-tr"></div>
+          <div class="corner corner-bl"></div>
+          <div class="corner corner-br"></div>
+
+          <div class="reticle-h"></div>
+          <div class="reticle-v"></div>
+
+          <!-- Compact Artificial Horizon (Roll / Pitch from LSM6DS) -->
+          <div class="horizon-wrap" title="Chassis Artificial Horizon (Roll / Pitch)">
+            <svg class="horizon-svg" viewBox="0 0 120 70" width="120" height="70">
+              <g id="horizon-bar" transform="translate(60,35) rotate(0)">
+                <line x1="-46" y1="0" x2="-12" y2="0" class="hz-line" />
+                <line x1="12" y1="0" x2="46" y2="0" class="hz-line" />
+                <line x1="-12" y1="0" x2="-12" y2="5" class="hz-line" />
+                <line x1="12" y1="0" x2="12" y2="5" class="hz-line" />
+                <line x1="-22" y1="-12" x2="22" y2="-12" class="hz-tick" />
+                <line x1="-22" y1="12" x2="22" y2="12" class="hz-tick" />
+              </g>
+              <circle cx="60" cy="35" r="2" class="hz-center" />
+            </svg>
+            <div class="horizon-readout">R:<b id="hud-roll">0.0°</b> P:<b id="hud-pitch">0.0°</b></div>
+            <div class="depth-reticle hidden" id="cam-depth-reticle">RNG: <b id="hud-depth-val">--</b></div>
+          </div>
+
+          <!-- Tactical Optical HUD Overlays -->
+          <div class="cam-hud cam-hud-tl">
+            <div>SYS: RPi5 CV-PIPELINE</div>
+            <div>VID: <span id="hud-vid-fps">--</span>fps · <span id="hud-vid-kbps">--</span>k</div>
+            <div>AI: <span id="hud-ai-info">NO META :1222</span></div>
+            <div>MOD: <span id="hud-mode">MANUAL</span> · ODO: <span id="hud-odo">0.0m</span></div>
+          </div>
+
+          <div class="cam-hud cam-hud-tr">
+            <div>RSSI: <span id="hud-rssi">--</span> dBm</div>
+            <div>SNR: <span id="hud-snr">--</span> dB</div>
+            <div>LAT: <span id="hud-lat">--</span> ms</div>
+          </div>
+
+          <div class="cam-hud cam-hud-bl">
+            <div>SPD: <span id="hud-spd">0.0</span> km/h</div>
+            <div>BAT: <span id="hud-pwr">--</span></div>
+          </div>
+
+          <div class="cam-hud cam-hud-br">
+            <div>HOME: <span id="hud-home">--</span></div>
+            <div>TGT: <span id="hud-tgt">NONE</span></div>
+            <div>PWM L/R: <span id="hud-pwm">0 / 0</span></div>
+          </div>
+
+          <div class="cam-tracks-bar hidden" id="cam-tracks-bar"></div>
+
+          <div class="cam-standby" id="cam-standby">
+            <div id="cam-standby-main">EO CHANNEL STANDBY — UDP :1221</div>
+            <div id="cam-standby-sub" class="cam-standby-sub hidden"></div>
+          </div>
+        </div>
+
+        <!-- DOCKED MISSION PLANNER WINDOW (leaves TAC-MAP clickable on right!) -->
+        <div id="mission-window" class="mission-window hidden">
+          <div class="mw-header">
+            <div class="mw-title-wrap">
+              <span class="pane-title">MISSION PLANNER // MILESTONES &amp; TRIGGERS</span>
+              <div class="mw-hw-pills">
+                <span class="state-chip chip-ok" id="mw-lora-chip">LORA: ON</span>
+                <span class="state-chip chip-warn" id="mw-rpi-chip">RPi5+CAM: OFF</span>
+                <span class="state-chip chip-warn" id="mw-drop-chip">TIM2: READY</span>
+              </div>
+            </div>
+            <button id="mission-close-btn" class="btn-mini">CLOSE ×</button>
+          </div>
+          <div class="mw-toolbar">
+            <button id="mw-add-hint-btn" class="btn-mini active">CLICK MAP TO ADD MILESTONE</button>
+            <button id="mw-rth-btn" class="btn-mini btn-rth" title="Append reverse-order milestones back to HOME">+ RTH REVERSE PATH</button>
+            <button id="mw-run-btn" class="btn-mini btn-go">RUN MISSION</button>
+            <button id="mw-hold-btn" class="btn-mini btn-halt">HOLD</button>
+            <button id="mw-export-btn" class="btn-mini">EXPORT JSON</button>
+            <button id="mw-clear-btn" class="btn-mini">CLEAR</button>
+          </div>
+          <div id="mission-list" class="mw-list">
+            <div class="empty-note">Switch to ROUTE PLAN and click on TAC-MAP to add milestones (with per-leg speed up to 200 km/h and arrival triggers).</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Tactical Map -->
+      <article class="pane pane-map" id="sec-map">
+        <div class="pane-bar">
+          <span class="pane-title">TAC-MAP // GNSS</span>
+          <div class="pane-actions">
+            <button id="map-rfheat-btn" class="btn-mini" title="Color track segments by RSSI/SNR link quality">RF HEAT</button>
+            <button id="map-geo-btn" class="btn-mini active" title="Cycle LoRa 433MHz Geofence radius around HOME">GEO:500m</button>
+            <button id="map-ruler-btn" class="btn-mini" title="Click 2 points on map to measure distance &amp; bearing">RULER</button>
+            <button id="set-home-btn" class="btn-mini" title="Anchor HOME at current UGV position">HOME</button>
+            <button id="map-theme-btn" class="btn-mini">DARK</button>
+            <button id="map-follow-btn" class="btn-mini active">FOLLOW</button>
+            <button id="map-center-btn" class="btn-mini">CTR</button>
+            <span class="state-chip chip-warn" id="gps-fix-badge">NO FIX</span>
+          </div>
+        </div>
+
+        <div class="map-wrap">
+          <div id="osm-map" class="osm-map"></div>
+          <div class="heading-box" id="heading-box" title="Estimated UGV Heading (Motion / Gyro)">
+            <svg class="hdg-arrow" id="hdg-box-arrow" viewBox="0 0 24 24" width="22" height="22">
+              <polygon points="12,2 19,20 12,16 5,20" />
+            </svg>
+            <div class="hdg-meta">
+              <span class="hdg-lbl">HDG <em id="hdg-src-tag">UNAL</em></span>
+              <b id="hdg-box-val">000°</b>
+            </div>
+          </div>
+          <div id="target-hud" class="target-hud hidden">
+            <span class="th-tag" id="tgt-status">TARGET</span>
+            <span>DIST <b id="tgt-dist">--</b></span>
+            <span>BRG <b id="tgt-brg">--</b></span>
+            <span>ERR <b id="tgt-err">--</b></span>
+            <span>HDG* <b id="est-hdg">--</b></span>
+          </div>
+          <div id="ruler-hud" class="ruler-hud hidden">
+            <span class="th-tag">RULER</span>
+            <b id="ruler-readout">Click point A on map</b>
+            <button id="ruler-clear-btn" class="btn-mini">×</button>
+          </div>
+          <div id="map-ctx-menu" class="map-ctx-menu hidden">
+            <div class="ctx-head" id="ctx-coords">POI MARKER</div>
+            <button class="ctx-item" data-poi="OBS"><i class="poi-dot poi-obs"></i> OBSTACLE</button>
+            <button class="ctx-item" data-poi="EW"><i class="poi-dot poi-ew"></i> EW / JAMMING</button>
+            <button class="ctx-item" data-poi="POI"><i class="poi-dot poi-poi"></i> LANDMARK</button>
+            <button class="ctx-item" data-poi="LOS"><i class="poi-dot poi-los"></i> LINK LOSS</button>
+            <button class="ctx-item ctx-danger" data-poi="CLEAR">CLEAR ALL POIs</button>
+          </div>
+        </div>
+
+        <div class="gps-readout-bar">
+          <div class="cell"><span>LAT</span><b id="gps-lat">--</b></div>
+          <div class="cell"><span>LON</span><b id="gps-lon">--</b></div>
+          <div class="cell"><span>SPD</span><b id="gps-speed">0.0 km/h</b></div>
+          <div class="cell"><span>HOME</span><b id="home-dist">--</b></div>
+          <div class="cell"><span>SAT/ALT</span><b id="gps-sats">0 / --</b></div>
+          <div class="cell"><span>UTC</span><b id="gps-utc">--</b></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ZONE B: COMMAND, TELEMETRY GRAPHS & DIAGNOSTICS BAY -->
+    <section class="bay-zone">
+      <!-- 1. Helm / Drive Sim + Guidance + Real Drive & Power Feedback -->
+      <article class="pane pane-helm" id="sec-helm">
+        <div class="pane-bar">
+          <span class="pane-title">HELM // DRIVE &amp; BUS</span>
+          <div class="pane-actions">
+            <span class="state-chip chip-muted" id="gamepad-chip" title="Browser Gamepad API (DualSense / Xbox)">PAD: OFF</span>
+            <button id="drv-manual-btn" class="btn-mini active">ARROWS</button>
+            <button id="drv-route-btn" class="btn-mini">ROUTE PLAN</button>
+          </div>
+        </div>
+
+        <div class="helm-body">
+          <div id="manual-panel" class="manual-panel">
+            <div class="dpad">
+              <span></span>
+              <button class="dpad-btn" data-fwd="1" data-turn="0" title="Forward (W / Up)">▲</button>
+              <span></span>
+              <button class="dpad-btn" data-fwd="0" data-turn="-1" title="Turn Left (A / Left)">◀</button>
+              <button class="dpad-btn dpad-stop" id="manual-stop-btn" title="Emergency Stop (Space)">■</button>
+              <button class="dpad-btn" data-fwd="0" data-turn="1" title="Turn Right (D / Right)">▶</button>
+              <span></span>
+              <button class="dpad-btn" data-fwd="-1" data-turn="0" title="Reverse (S / Down)">▼</button>
+              <span></span>
+            </div>
+            <div class="cmd-telemetry">
+              <div class="cmd-row"><span>RFBP RY/RX</span><b id="cmd-sticks">64 / 64</b></div>
+              <div class="cmd-row"><span>PWM L / R</span><b id="cmd-pwm">0 / 0</b></div>
+              <div class="cmd-row"><span>ENC L / R</span><b id="enc-spd">0.0 / 0.0 km/h</b></div>
+              <div class="cmd-row"><span>ODO / STALL</span><span><b id="enc-odo">0.0m</b> <b id="enc-stall" class="ok-txt">OK</b></span></div>
+            </div>
+          </div>
+
+          <div id="route-panel" class="route-panel hidden">
+            <div class="rp-actions">
+              <button id="rp-pick-btn" class="btn-mini active" title="Click map to place milestone">PICK MAP</button>
+              <button id="rp-planner-btn" class="btn-mini" title="Open Milestone Editor Window">PLANNER</button>
+              <button id="rp-rth-btn" class="btn-mini btn-rth" title="Add reverse return route to HOME">+RTH</button>
+              <button id="rp-start-btn" class="btn-mini btn-go">RUN</button>
+              <button id="rp-stop-btn" class="btn-mini btn-halt">HOLD</button>
+              <button id="rp-clear-btn" class="btn-mini">CLR</button>
+            </div>
+            <div class="cmd-telemetry">
+              <div class="cmd-row"><span>STATE</span><b id="rp-state">STANDBY</b></div>
+              <div class="cmd-row"><span>WAYPOINTS</span><b id="rp-wp">0 pts</b></div>
+              <div class="cmd-row"><span>GEN RY/RX</span><b id="rp-sticks">64 / 64</b></div>
+              <div class="cmd-row"><span>GEN PWM L/R</span><b id="rp-pwm">0 / 0</b></div>
+            </div>
+          </div>
+
+          <div class="bus-grid">
+            <div class="bus-item">
+              <span>BAT <em id="power-sim-badge" class="sim-mark hidden">SIM</em></span>
+              <span><b id="power-volt">--V</b> <b id="power-curr">--A</b></span>
+            </div>
+            <div class="bus-item">
+              <span>USED / EST</span>
+              <span><b id="power-mah">0mAh</b> <b id="power-pct">--%</b></span>
+            </div>
+            <div class="bus-item">
+              <span>TILT R/P</span>
+              <b id="tilt-rp">0.0° / 0.0°</b>
+            </div>
+            <div class="bus-item">
+              <span>RADAR / MAG</span>
+              <span class="muted"><b id="radar-status">OFF</b>(<b id="radar-pkts">0</b>) / NO</span>
+            </div>
+          </div>
+
+          <div id="demo-fault-row" class="fault-row">
+            <span>FAULT SIM:</span>
+            <select id="fault-sim-select" aria-label="Simulate Fault Alert">
+              <option value="">NOMINAL</option>
+              <option value="stall">TRACK STALL (CRIT)</option>
+              <option value="low_batt">LOW BATTERY (WARN)</option>
+              <option value="rf_drop">RF FAILSAFE (CRIT+WARN)</option>
+              <option value="tilt">HIGH TILT 31° (WARN)</option>
+            </select>
+            <span class="muted" id="radio-jitter">J:--</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- 2. Unified Sensors & RF Telemetry Oscilloscopes -->
+      <article class="pane pane-sensors" id="sec-sensors">
+        <div class="pane-bar">
+          <span class="pane-title">TELEMETRY // IMU · RF · LATENCY</span>
+          <div class="pane-actions">
+            <div class="chart-mode-group" role="group" aria-label="Chart Focus">
+              <button class="btn-mini active" data-chart-view="all">ALL</button>
+              <button class="btn-mini" data-chart-view="imu">IMU</button>
+              <button class="btn-mini" data-chart-view="rf">RF</button>
+              <button class="btn-mini" data-chart-view="lat">LAT</button>
+            </div>
+            <button id="imu-detrend-btn" class="btn-mini active" title="Center IMU axes around mean">Δ</button>
+          </div>
+        </div>
+
+        <div class="sensors-stack" id="sensors-stack" data-view="all">
+          <div class="plot-box plot-imu">
+            <div class="plot-head">
+              <span>LSM6DS (I2C3)</span>
+              <span class="imu-vals">
+                <i class="c-x">X:<b id="ax-val">0</b></i>
+                <i class="c-y">Y:<b id="ay-val">0</b></i>
+                <i class="c-z">Z:<b id="az-val">0</b></i>
+                <i>|G|:<b id="amag-val">0</b></i>
+              </span>
+            </div>
+            <div class="canvas-box">
+              <canvas id="imu-chart"></canvas>
+              <div class="chart-hover hidden" id="imu-hover"></div>
+            </div>
+          </div>
+
+          <div class="plot-row-rf">
+            <div class="plot-box plot-rf">
+              <div class="plot-head">
+                <span>RF LINK</span>
+                <span class="rf-vals">
+                  <i class="c-amber">RSSI <b id="rf-rssi-val">--</b></i>
+                  <i class="c-green">SNR <b id="rf-snr-val">--</b></i>
+                </span>
+              </div>
+              <div class="canvas-box">
+                <canvas id="rf-chart"></canvas>
+              </div>
+            </div>
+
+            <div class="plot-box plot-lat">
+              <div class="plot-head">
+                <span>LATENCY (ms)</span>
+                <span class="rf-vals">
+                  <i class="c-blue"><b id="lat-cur-val">--</b></i>
+                  <i>AVG:<b id="lat-avg-val">--</b></i>
+                  <i>MAX:<b id="lat-max-val">--</b></i>
+                </span>
+              </div>
+              <div class="canvas-box">
+                <canvas id="lat-chart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 3. Dedicated High-Speed Comms Event Log -->
+      <article class="pane pane-logs" id="sec-logs">
+        <div class="pane-bar">
+          <span class="pane-title">COMMS LOG (<span id="log-vis-count">0</span>)</span>
+          <div class="pane-actions" id="log-toolbar">
+            <input id="log-search" class="log-search" type="text" placeholder="search..." />
+            <button id="pause-log-btn" class="btn-mini">PAUSE</button>
+            <button id="clear-log-btn" class="btn-mini">CLR</button>
+          </div>
+        </div>
+
+        <div id="tab-logs" class="tab-pane">
+          <div class="filter-bar" id="log-filters">
+            <button class="fchip on" data-tag="ALERT">ALERT <em id="cnt-ALERT">0</em></button>
+            <button class="fchip on" data-tag="MISSION">MISSION <em id="cnt-MISSION">0</em></button>
+            <button class="fchip on" data-tag="POST">POST <em id="cnt-POST">0</em></button>
+            <button class="fchip on" data-tag="ACCEL">ACCEL <em id="cnt-ACCEL">0</em></button>
+            <button class="fchip on" data-tag="GPS">GPS <em id="cnt-GPS">0</em></button>
+            <button class="fchip on" data-tag="RADIO">RADIO <em id="cnt-RADIO">0</em></button>
+            <button class="fchip on" data-tag="ENC">ENC <em id="cnt-ENC">0</em></button>
+            <button class="fchip on" data-tag="CMD">CMD <em id="cnt-CMD">0</em></button>
+            <button class="fchip on" data-tag="RADAR">RADAR <em id="cnt-RADAR">0</em></button>
+            <button class="fchip on" data-tag="JSON">JSON <em id="cnt-JSON">0</em></button>
+            <button class="fchip on" data-tag="INFO">INFO <em id="cnt-INFO">0</em></button>
+            <button class="fchip" data-tag="BIN">BIN <em id="cnt-BIN">0</em></button>
+            <button class="btn-mini" id="filters-all-btn">ALL</button>
+            <button class="btn-mini" id="filters-none-btn">NONE</button>
+          </div>
+          <div id="log-console" class="log-console" role="log"></div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <!-- DEDICATED DEVICE & SYSTEM HEALTH MATRIX WINDOW -->
+  <div id="devices-window" class="devices-modal hidden" role="dialog" aria-modal="true" aria-label="Device Status Matrix">
+    <div class="dm-panel">
+      <div class="dm-header">
+        <div class="dm-title-group">
+          <span class="pane-title">DEVICES // HARDWARE &amp; VISION PIPELINE MATRIX</span>
+          <span class="state-chip chip-warn" id="dm-stm-chip">STM32: 0/0</span>
+          <span class="state-chip chip-warn" id="dm-rpi-chip">RPi5: STANDBY</span>
+          <span class="state-chip chip-ok" id="dm-cpp-chip">C++20 CORE</span>
+        </div>
+        <button id="devices-close-btn" class="btn-mini">CLOSE × (ESC)</button>
+      </div>
+
+      <div class="dm-grid">
+        <!-- Column 1: RPi5 Vision Pipeline & Hailo-8 NPU -->
+        <section class="dm-card">
+          <div class="dm-card-head">
+            <span>RPi5 VISION PIPELINE (0dec5db)</span>
+            <span class="state-chip chip-warn" id="dev-vid-state">STANDBY</span>
+          </div>
+          <div class="dm-kv-list">
+            <div class="dm-kv"><span>STREAM TRANSPORT</span><b id="dev-vid-transport">--</b></div>
+            <div class="dm-kv"><span>VIDEO RX / BITRATE</span><b id="dev-vid-rate">--</b></div>
+            <div class="dm-kv"><span>SENDER / PACKETS</span><b id="dev-vid-sender">--</b></div>
+            <div class="dm-kv"><span>STEREO EYE / PORTS</span><b id="dev-stereo-cfg">--</b></div>
+            <div class="dm-kv"><span>CAM0 / CAM1 FPS</span><b id="dev-stereo-fps">--</b></div>
+            <div class="dm-kv"><span>HAILO-8 BACKEND / TASK</span><b id="dev-hailo-task">--</b></div>
+            <div class="dm-kv"><span>INFERENCE / DEPTH</span><b id="dev-hailo-perf">--</b></div>
+            <div class="dm-kv"><span>SHM IPC / MEDIAMTX</span><b id="dev-ipc-mtx">--</b></div>
+            <div class="dm-kv"><span>MAC LAN vs REPO IP</span><b id="dev-net-audit">--</b></div>
+            <div class="dm-kv"><span>METADATA UDP :1222</span><b id="dev-meta-audit">--</b></div>
+          </div>
+        </section>
+
+        <!-- Column 2: STM32H562 MCU & Peripherals (POST + Bus) -->
+        <section class="dm-card">
+          <div class="dm-card-head">
+            <span>STM32H562 PERIPHERALS (<span id="subsys-count">0</span>)</span>
+            <span class="state-chip chip-warn" id="dev-post-summary">POST: WAITING</span>
+          </div>
+          <div class="dm-bus-strip">
+            <div class="dm-kv"><span>LSM6DS IMU</span><b id="dev-imu-info">--</b></div>
+            <div class="dm-kv"><span>INA219 POWER</span><b id="dev-pwr-info">--</b></div>
+            <div class="dm-kv"><span>ENCODERS / ODO</span><b id="dev-enc-info">--</b></div>
+            <div class="dm-kv"><span>GNSS / RADAR</span><b id="dev-gnss-radar">--</b></div>
+            <div class="dm-kv"><span>RFBP / LORA LINK</span><b id="dev-rf-info">--</b></div>
+            <div class="dm-kv"><span>MISSION HW BUS</span><b id="dev-hw-bus">--</b></div>
+          </div>
+          <div id="subsystems-grid" class="subsys-list dm-post-list">
+            <div class="empty-note">Waiting for STM32 POST diagnostics...</div>
+          </div>
+        </section>
+
+        <!-- Column 3: Ground Control Station & C++20 Native Core -->
+        <section class="dm-card">
+          <div class="dm-card-head">
+            <span>GCS ENGINE &amp; WORKSTATION</span>
+            <span class="state-chip chip-ok" id="dev-core-badge">C++20</span>
+          </div>
+          <div class="dm-kv-list">
+            <div class="dm-kv"><span>NATIVE ENGINE</span><b id="dev-core-ver">--</b></div>
+            <div class="dm-kv"><span>SHARED LIBRARY</span><b id="dev-core-lib">--</b></div>
+            <div class="dm-kv"><span>C++ CALLS (P / G / A)</span><b id="dev-core-calls">--</b></div>
+            <div class="dm-kv"><span>C++ LATENCY (PARSE / GUID)</span><b id="dev-core-lat">--</b></div>
+            <div class="dm-kv"><span>FFMPEG DECODER</span><b id="dev-ffmpeg-st">--</b></div>
+            <div class="dm-kv"><span>GAMEPAD CONTROLLER</span><b id="dev-pad-st">OFF</b></div>
+            <div class="dm-kv"><span>BLACK-BOX RECORDER</span><b id="dev-rec-st">IDLE</b></div>
+            <div class="dm-kv"><span>JS RENDER PIPELINE</span><b id="dev-js-perf">rAF + TypedRing + Diff</b></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

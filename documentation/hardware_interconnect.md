@@ -44,21 +44,21 @@ All microcontrollers in this platform operate using **3.3V LVTTL / CMOS logic le
 
 Each axis is driven by 4 hardware PWM channels:
 
-##### Axis 1: Left Track (`TIM3`, 4.0 kHz PWM)
+##### Axis 1: Left Track (`TIM4`, 4.0 kHz PWM)
 | PWM Channel | STM32 Pin | LQFP100 Pin | Motor Driver Input |
 | :--- | :---: | :---: | :--- |
-| `TIM3_CH1` | `PA6` | Pin 31 | Left Driver, Motor 1 Forward (`IN1` / `PWM_FWD_1`) |
-| `TIM3_CH2` | `PA7` | Pin 32 | Left Driver, Motor 1 Reverse (`IN2` / `PWM_REV_1`) |
-| `TIM3_CH3` | `PB0` | Pin 35 | Left Driver, Motor 2 Forward (`IN3` / `PWM_FWD_2`) |
-| `TIM3_CH4` | `PB1` | Pin 36 | Left Driver, Motor 2 Reverse (`IN4` / `PWM_REV_2`) |
+| `TIM4_CH1` | `PB6` | Pin 92 | Left Driver, Motor 1 Forward (`IN1` / `PWM_FWD_1`) |
+| `TIM4_CH2` | `PB7` | Pin 93 | Left Driver, Motor 1 Reverse (`IN2` / `PWM_REV_1`) |
+| `TIM4_CH3` | `PB8` | Pin 95 | Left Driver, Motor 2 Forward (`IN3` / `PWM_FWD_2`) |
+| `TIM4_CH4` | `PB9` | Pin 96 | Left Driver, Motor 2 Reverse (`IN4` / `PWM_REV_2`) |
 
-##### Axis 2: Right Track (`TIM4`, 4.0 kHz PWM)
+##### Axis 2: Right Track (`TIM3`, 4.0 kHz PWM)
 | PWM Channel | STM32 Pin | LQFP100 Pin | Motor Driver Input |
 | :--- | :---: | :---: | :--- |
-| `TIM4_CH1` | `PB6` | Pin 92 | Right Driver, Motor 1 Forward (`IN1` / `PWM_FWD_1`) |
-| `TIM4_CH2` | `PB7` | Pin 93 | Right Driver, Motor 1 Reverse (`IN2` / `PWM_REV_1`) |
-| `TIM4_CH3` | `PB8` | Pin 95 | Right Driver, Motor 2 Forward (`IN3` / `PWM_FWD_2`) |
-| `TIM4_CH4` | `PB9` | Pin 96 | Right Driver, Motor 2 Reverse (`IN4` / `PWM_REV_2`) |
+| `TIM3_CH1` | `PA6` | Pin 31 | Right Driver, Motor 1 Forward (`IN1` / `PWM_FWD_1`) |
+| `TIM3_CH2` | `PA7` | Pin 32 | Right Driver, Motor 1 Reverse (`IN2` / `PWM_REV_1`) |
+| `TIM3_CH3` | `PB0` | Pin 35 | Right Driver, Motor 2 Forward (`IN3` / `PWM_FWD_2`) |
+| `TIM3_CH4` | `PB1` | Pin 36 | Right Driver, Motor 2 Reverse (`IN4` / `PWM_REV_2`) |
 
 ##### Axis 3: Auxiliary / Center Axis (`TIM2`, 4.0 kHz PWM)
 | PWM Channel | STM32 Pin | LQFP100 Pin | Motor Driver Input |
@@ -94,8 +94,8 @@ Each axis is driven by 4 hardware PWM channels:
 * Baudrate: Auto-detected (115200, 9600, or 38400 baud).
 
 ##### Optical Wheel Encoders
-* Left Track Encoder Output $\longrightarrow$ `STM32 PE14` (Pin 45, EXTI14).
-* Right Track Encoder Output $\longrightarrow$ `STM32 PE15` (Pin 46, EXTI15).
+* Left Track Encoder Output $\longrightarrow$ `STM32 PE15` (Pin 46, EXTI15).
+* Right Track Encoder Output $\longrightarrow$ `STM32 PE14` (Pin 45, EXTI14).
 
 ---
 
@@ -156,21 +156,21 @@ Each axis is driven by 4 hardware PWM channels:
 
 Кожна вісь керується 4 апаратними лініями ШІМ:
 
-##### Вісь 1: Лівий борт (`TIM3`, ШІМ 4.0 кГц)
+##### Вісь 1: Лівий борт (`TIM4`, ШІМ 4.0 кГц)
 | Канал ШІМ | Вивід STM32 | Вивід LQFP100 | Вхід драйвера моторів |
 | :--- | :---: | :---: | :--- |
-| `TIM3_CH1` | `PA6` | Пін 31 | Лівий драйвер, Мотор 1 Вперед (`IN1` / `PWM_FWD_1`) |
-| `TIM3_CH2` | `PA7` | Пін 32 | Лівий драйвер, Мотор 1 Назад (`IN2` / `PWM_REV_1`) |
-| `TIM3_CH3` | `PB0` | Пін 35 | Лівий драйвер, Мотор 2 Вперед (`IN3` / `PWM_FWD_2`) |
-| `TIM3_CH4` | `PB1` | Пін 36 | Лівий драйвер, Мотор 2 Назад (`IN4` / `PWM_REV_2`) |
+| `TIM4_CH1` | `PB6` | Пін 92 | Лівий драйвер, Мотор 1 Вперед (`IN1` / `PWM_FWD_1`) |
+| `TIM4_CH2` | `PB7` | Пін 93 | Лівий драйвер, Мотор 1 Назад (`IN2` / `PWM_REV_1`) |
+| `TIM4_CH3` | `PB8` | Пін 95 | Лівий драйвер, Мотор 2 Вперед (`IN3` / `PWM_FWD_2`) |
+| `TIM4_CH4` | `PB9` | Пін 96 | Лівий драйвер, Мотор 2 Назад (`IN4` / `PWM_REV_2`) |
 
-##### Вісь 2: Правий борт (`TIM4`, ШІМ 4.0 кГц)
+##### Вісь 2: Правий борт (`TIM3`, ШІМ 4.0 кГц)
 | Канал ШІМ | Вивід STM32 | Вивід LQFP100 | Вхід драйвера моторів |
 | :--- | :---: | :---: | :--- |
-| `TIM4_CH1` | `PB6` | Пін 92 | Правий драйвер, Мотор 1 Вперед (`IN1` / `PWM_FWD_1`) |
-| `TIM4_CH2` | `PB7` | Пін 93 | Правий драйвер, Мотор 1 Назад (`IN2` / `PWM_REV_1`) |
-| `TIM4_CH3` | `PB8` | Пін 95 | Правий драйвер, Мотор 2 Вперед (`IN3` / `PWM_FWD_2`) |
-| `TIM4_CH4` | `PB9` | Пін 96 | Правий драйвер, Мотор 2 Назад (`IN4` / `PWM_REV_2`) |
+| `TIM3_CH1` | `PA6` | Пін 31 | Правий драйвер, Мотор 1 Вперед (`IN1` / `PWM_FWD_1`) |
+| `TIM3_CH2` | `PA7` | Пін 32 | Правий драйвер, Мотор 1 Назад (`IN2` / `PWM_REV_1`) |
+| `TIM3_CH3` | `PB0` | Пін 35 | Правий драйвер, Мотор 2 Вперед (`IN3` / `PWM_FWD_2`) |
+| `TIM3_CH4` | `PB1` | Пін 36 | Правий драйвер, Мотор 2 Назад (`IN4` / `PWM_REV_2`) |
 
 ##### Вісь 3: Додаткова вісь / Середній міст (`TIM2`, ШІМ 4.0 кГц)
 | Канал ШІМ | Вивід STM32 | Вивід LQFP100 | Вхід драйвера моторів |
@@ -206,8 +206,8 @@ Each axis is driven by 4 hardware PWM channels:
 * Швидкість: Автовизначення (115200, 9600 або 38400 бод).
 
 ##### Оптичні енкодери коліс
-* Лівий енкодер: Сигнальний вихід $\longrightarrow$ `STM32 PE14` (Пін 45, EXTI14).
-* Правий енкодер: Сигнальний вихід $\longrightarrow$ `STM32 PE15` (Пін 46, EXTI15).
+* Лівий енкодер: Сигнальний вихід $\longrightarrow$ `STM32 PE15` (Пін 46, EXTI15).
+* Правий енкодер: Сигнальний вихід $\longrightarrow$ `STM32 PE14` (Пін 45, EXTI14).
 
 ---
 

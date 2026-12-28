@@ -27,20 +27,20 @@ All pin assignments strictly comply with STMicroelectronics official datasheet *
 | **24** | **PA1** | TIM2_CH2 (Axis 3, Motor 1-) | `GPIO_MODE_AF_PP`, **AF1** (`GPIO_AF1_TIM2`) | Low / NoPull | Axis 3 Motor Driver (PWM Rev 1) |
 | **25** | **PA2** | USART2_TX (Radio Bridge) | `GPIO_MODE_AF_PP`, **AF7** (`GPIO_AF7_USART2`) | High / PullUp | ESP32-C6 (`GPIO20` / RX) |
 | **26** | **PA3** | USART2_RX (Radio Bridge) | `GPIO_MODE_AF_PP`, **AF7** (`GPIO_AF7_USART2`) | High / PullUp | ESP32-C6 (`GPIO21` / TX) |
-| **31** | **PA6** | TIM3_CH1 (Left Track, Motor 1+) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM3`) | Low / NoPull | Left Track H-Bridge (PWM Fwd 1) |
-| **32** | **PA7** | TIM3_CH2 (Left Track, Motor 1-) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM3`) | Low / NoPull | Left Track H-Bridge (PWM Rev 1) |
+| **31** | **PA6** | TIM3_CH1 (Right Track, Motor 1+) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM3`) | Low / NoPull | Right Track H-Bridge (PWM Fwd 1) |
+| **32** | **PA7** | TIM3_CH2 (Right Track, Motor 1-) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM3`) | Low / NoPull | Right Track H-Bridge (PWM Rev 1) |
 | **67** | **PA8** | I2C3_SCL (Sensor Bus) | `GPIO_MODE_AF_OD`, **AF4** (`GPIO_AF4_I2C3`) | High / PullUp | LSM6DS (SCL), INA219/226 (SCL) |
 | **68** | **PA9** | USART1_TX (Radar / Lidar) | `GPIO_MODE_AF_PP`, **AF7** (`GPIO_AF7_USART1`) | High / PullUp | Radar / Lidar Module (RX) |
 | **69** | **PA10** | USART1_RX (Radar / DMA) | `GPIO_MODE_AF_PP`, **AF7** (`GPIO_AF7_USART1`) | High / PullUp | Radar / Lidar Module (TX) |
 | **72** | **PA13** | SWDIO (ST-Link Debug) | Dedicated SWD Debug Interface | High / PullUp | ST-Link V2/V3 Programmer |
 | **76** | **PA14** | SWCLK (ST-Link Debug) | Dedicated SWD Debug Interface | High / PullDown | ST-Link V2/V3 Programmer |
-| **35** | **PB0** | TIM3_CH3 (Left Track, Motor 2+) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM3`) | Low / NoPull | Left Track H-Bridge (PWM Fwd 2) |
-| **36** | **PB1** | TIM3_CH4 (Left Track, Motor 2-) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM3`) | Low / NoPull | Left Track H-Bridge (PWM Rev 2) |
+| **35** | **PB0** | TIM3_CH3 (Right Track, Motor 2+) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM3`) | Low / NoPull | Right Track H-Bridge (PWM Fwd 2) |
+| **36** | **PB1** | TIM3_CH4 (Right Track, Motor 2-) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM3`) | Low / NoPull | Right Track H-Bridge (PWM Rev 2) |
 | **37** | **PB2** | Board Heartbeat LED | `GPIO_MODE_OUTPUT_PP` | Low / NoPull | Onboard Status LED (Active LOW) |
-| **92** | **PB6** | TIM4_CH1 (Right Track, Motor 1+) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM4`) | Low / NoPull | Right Track H-Bridge (PWM Fwd 1) |
-| **93** | **PB7** | TIM4_CH2 (Right Track, Motor 1-) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM4`) | Low / NoPull | Right Track H-Bridge (PWM Rev 1) |
-| **95** | **PB8** | TIM4_CH3 (Right Track, Motor 2+) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM4`) | Low / NoPull | Right Track H-Bridge (PWM Fwd 2) |
-| **96** | **PB9** | TIM4_CH4 (Right Track, Motor 2-) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM4`) | Low / NoPull | Right Track H-Bridge (PWM Rev 2) |
+| **92** | **PB6** | TIM4_CH1 (Left Track, Motor 1+) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM4`) | Low / NoPull | Left Track H-Bridge (PWM Fwd 1) |
+| **93** | **PB7** | TIM4_CH2 (Left Track, Motor 1-) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM4`) | Low / NoPull | Left Track H-Bridge (PWM Rev 1) |
+| **95** | **PB8** | TIM4_CH3 (Left Track, Motor 2+) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM4`) | Low / NoPull | Left Track H-Bridge (PWM Fwd 2) |
+| **96** | **PB9** | TIM4_CH4 (Left Track, Motor 2-) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM4`) | Low / NoPull | Left Track H-Bridge (PWM Rev 2) |
 | **47** | **PB10** | TIM2_CH3 (Axis 3, Motor 2+) | `GPIO_MODE_AF_PP`, **AF1** (`GPIO_AF1_TIM2`) | Low / NoPull | Axis 3 Motor Driver (PWM Fwd 2) |
 | **33** | **PC4** | TIM2_CH4 (Axis 3, Motor 2-) | `GPIO_MODE_AF_PP`, **AF1** (`GPIO_AF1_TIM2`) | Low / NoPull | Axis 3 Motor Driver (PWM Rev 2) |
 | **63** | **PC6** | USART6_TX (Telemetry / Log) | `GPIO_MODE_AF_PP`, **AF7** (`GPIO_AF7_USART6`) | High / PullUp | USB-UART Serial Terminal / Logger |
@@ -51,16 +51,16 @@ All pin assignments strictly comply with STMicroelectronics official datasheet *
 | **1** | **PE2** | RGB LED (Red Channel) | `GPIO_MODE_OUTPUT_PP` | Low / NoPull | Onboard RGB LED (Active HIGH) |
 | **2** | **PE3** | RGB LED (Green Channel) | `GPIO_MODE_OUTPUT_PP` | Low / NoPull | Onboard RGB LED (Active HIGH) |
 | **3** | **PE4** | RGB LED (Blue Channel) | `GPIO_MODE_OUTPUT_PP` | Low / NoPull | Onboard RGB LED (Active HIGH) |
-| **45** | **PE14** | EXTI14 (Left Wheel Encoder) | `GPIO_MODE_IT_RISING` | Low / PullUp | Optical Sensor Left Track |
-| **46** | **PE15** | EXTI15 (Right Wheel Encoder)| `GPIO_MODE_IT_RISING` | Low / PullUp | Optical Sensor Right Track |
+| **45** | **PE14** | EXTI14 (Right Wheel Encoder) | `GPIO_MODE_IT_RISING` | Low / PullUp | Optical Sensor Right Track |
+| **46** | **PE15** | EXTI15 (Left Wheel Encoder) | `GPIO_MODE_IT_RISING` | Low / PullUp | Optical Sensor Left Track |
 
 ---
 
 ### 3. Subsystem Configurations
 
 #### 3.1. Motor Control Trajectory (4.0 kHz PWM)
-* **`TIM3` (Left Track)**: Pins `PA6` (CH1), `PA7` (CH2), `PB0` (CH3), `PB1` (CH4).
-* **`TIM4` (Right Track)**: Pins `PB6` (CH1), `PB7` (CH2), `PB8` (CH3), `PB9` (CH4).
+* **`TIM4` (Left Track)**: Pins `PB6` (CH1), `PB7` (CH2), `PB8` (CH3), `PB9` (CH4).
+* **`TIM3` (Right Track)**: Pins `PA6` (CH1), `PA7` (CH2), `PB0` (CH3), `PB1` (CH4).
 * **`TIM2` (Axis 3 / Auxiliary Drive)**: Pins `PA0` (CH1), `PA1` (CH2), `PB10` (CH3), `PC4` (CH4).
 
 PWM Formula ($f_{TIM} = 64\text{ MHz}$ on APB1):
@@ -96,7 +96,7 @@ $$f_{PWM} = \frac{f_{TIM}}{(PSC + 1) \cdot (ARR + 1)} = \frac{64\,000\,000}{(15 
 * Byte-by-byte interrupt parsing filtering NMEA-0183 strings (`$` to `\r`/`\n`).
 
 #### 3.6. Optical Wheel Encoders (`EXTI14` / `EXTI15`)
-* Left Encoder: `PE14`, Right Encoder: `PE15`.
+* Left Encoder: `PE15`, Right Encoder: `PE14`.
 * Edge: `GPIO_MODE_IT_RISING`, pull-up enabled. Software debounce filter: 10 ms. 20 pulses per wheel revolution.
 
 ---
@@ -125,20 +125,20 @@ $$f_{PWM} = \frac{f_{TIM}}{(PSC + 1) \cdot (ARR + 1)} = \frac{64\,000\,000}{(15 
 | **24** | **PA1** | TIM2_CH2 (Вісь 3, Мотор 1-) | `GPIO_MODE_AF_PP`, **AF1** (`GPIO_AF1_TIM2`) | Low / NoPull | Драйвер моторів 3-ї осі (ШІМ Rev 1) |
 | **25** | **PA2** | USART2_TX (Радіоміст) | `GPIO_MODE_AF_PP`, **AF7** (`GPIO_AF7_USART2`) | High / PullUp | ESP32-C6 (`GPIO20` / RX) |
 | **26** | **PA3** | USART2_RX (Радіоміст) | `GPIO_MODE_AF_PP`, **AF7** (`GPIO_AF7_USART2`) | High / PullUp | ESP32-C6 (`GPIO21` / TX) |
-| **31** | **PA6** | TIM3_CH1 (Лівий борт, Мотор 1+) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM3`) | Low / NoPull | Драйвер лівого борту (ШІМ Fwd 1) |
-| **32** | **PA7** | TIM3_CH2 (Лівий борт, Мотор 1-) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM3`) | Low / NoPull | Драйвер лівого борту (ШІМ Rev 1) |
+| **31** | **PA6** | TIM3_CH1 (Правий борт, Мотор 1+) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM3`) | Low / NoPull | Драйвер правого борту (ШІМ Fwd 1) |
+| **32** | **PA7** | TIM3_CH2 (Правий борт, Мотор 1-) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM3`) | Low / NoPull | Драйвер правого борту (ШІМ Rev 1) |
 | **67** | **PA8** | I2C3_SCL (Шина сенсорів) | `GPIO_MODE_AF_OD`, **AF4** (`GPIO_AF4_I2C3`) | High / PullUp | LSM6DS (SCL), INA219/226 (SCL) |
 | **68** | **PA9** | USART1_TX (Радар / Лідар) | `GPIO_MODE_AF_PP`, **AF7** (`GPIO_AF7_USART1`) | High / PullUp | Модуль радара / лідара (RX) |
 | **69** | **PA10** | USART1_RX (Радар / DMA) | `GPIO_MODE_AF_PP`, **AF7** (`GPIO_AF7_USART1`) | High / PullUp | Модуль радара / лідара (TX) |
 | **72** | **PA13** | SWDIO (Налагодження ST-Link) | Виділений інтерфейс SWD Debug | High / PullUp | Програматор ST-Link V2/V3 |
 | **76** | **PA14** | SWCLK (Налагодження ST-Link) | Виділений інтерфейс SWD Debug | High / PullDown | Програматор ST-Link V2/V3 |
-| **35** | **PB0** | TIM3_CH3 (Лівий борт, Мотор 2+) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM3`) | Low / NoPull | Драйвер лівого борту (ШІМ Fwd 2) |
-| **36** | **PB1** | TIM3_CH4 (Лівий борт, Мотор 2-) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM3`) | Low / NoPull | Драйвер лівого борту (ШІМ Rev 2) |
+| **35** | **PB0** | TIM3_CH3 (Правий борт, Мотор 2+) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM3`) | Low / NoPull | Драйвер правого борту (ШІМ Fwd 2) |
+| **36** | **PB1** | TIM3_CH4 (Правий борт, Мотор 2-) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM3`) | Low / NoPull | Драйвер правого борту (ШІМ Rev 2) |
 | **37** | **PB2** | Board Heartbeat LED | `GPIO_MODE_OUTPUT_PP` | Low / NoPull | Бортовий світлодіод (Active LOW) |
-| **92** | **PB6** | TIM4_CH1 (Правий борт, Мотор 1+) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM4`) | Low / NoPull | Драйвер правого борту (ШІМ Fwd 1) |
-| **93** | **PB7** | TIM4_CH2 (Правий борт, Мотор 1-) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM4`) | Low / NoPull | Драйвер правого борту (ШІМ Rev 1) |
-| **95** | **PB8** | TIM4_CH3 (Правий борт, Мотор 2+) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM4`) | Low / NoPull | Драйвер правого борту (ШІМ Fwd 2) |
-| **96** | **PB9** | TIM4_CH4 (Правий борт, Мотор 2-) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM4`) | Low / NoPull | Драйвер правого борту (ШІМ Rev 2) |
+| **92** | **PB6** | TIM4_CH1 (Лівий борт, Мотор 1+) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM4`) | Low / NoPull | Драйвер лівого борту (ШІМ Fwd 1) |
+| **93** | **PB7** | TIM4_CH2 (Лівий борт, Мотор 1-) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM4`) | Low / NoPull | Драйвер лівого борту (ШІМ Rev 1) |
+| **95** | **PB8** | TIM4_CH3 (Лівий борт, Мотор 2+) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM4`) | Low / NoPull | Драйвер лівого борту (ШІМ Fwd 2) |
+| **96** | **PB9** | TIM4_CH4 (Лівий борт, Мотор 2-) | `GPIO_MODE_AF_PP`, **AF2** (`GPIO_AF2_TIM4`) | Low / NoPull | Драйвер лівого борту (ШІМ Rev 2) |
 | **47** | **PB10** | TIM2_CH3 (Вісь 3, Мотор 2+) | `GPIO_MODE_AF_PP`, **AF1** (`GPIO_AF1_TIM2`) | Low / NoPull | Драйвер моторів 3-ї осі (ШІМ Fwd 2) |
 | **33** | **PC4** | TIM2_CH4 (Вісь 3, Мотор 2-) | `GPIO_MODE_AF_PP`, **AF1** (`GPIO_AF1_TIM2`) | Low / NoPull | Драйвер моторів 3-ї осі (ШІМ Rev 2) |
 | **63** | **PC6** | USART6_TX (Телеметрія / Лог) | `GPIO_MODE_AF_PP`, **AF7** (`GPIO_AF7_USART6`) | High / PullUp | USB-UART термінал / Логер |
@@ -149,16 +149,16 @@ $$f_{PWM} = \frac{f_{TIM}}{(PSC + 1) \cdot (ARR + 1)} = \frac{64\,000\,000}{(15 
 | **1** | **PE2** | RGB LED (Червоний канал) | `GPIO_MODE_OUTPUT_PP` | Low / NoPull | Бортовий RGB LED (Active HIGH) |
 | **2** | **PE3** | RGB LED (Зелений канал) | `GPIO_MODE_OUTPUT_PP` | Low / NoPull | Бортовий RGB LED (Active HIGH) |
 | **3** | **PE4** | RGB LED (Синій канал) | `GPIO_MODE_OUTPUT_PP` | Low / NoPull | Бортовий RGB LED (Active HIGH) |
-| **45** | **PE14** | EXTI14 (Енкодер лівого колеса) | `GPIO_MODE_IT_RISING` | Low / PullUp | Оптопара лівого колеса |
-| **46** | **PE15** | EXTI15 (Енкодер правого колеса)| `GPIO_MODE_IT_RISING` | Low / PullUp | Оптопара правого колеса |
+| **45** | **PE14** | EXTI14 (Енкодер правого колеса) | `GPIO_MODE_IT_RISING` | Low / PullUp | Оптопара правого колеса |
+| **46** | **PE15** | EXTI15 (Енкодер лівого колеса) | `GPIO_MODE_IT_RISING` | Low / PullUp | Оптопара лівого колеса |
 
 ---
 
 ### 3. Конфігурація підсистем
 
 #### 3.1. Тракт керування моторами (ШІМ 4.0 кГц)
-* **`TIM3` (Лівий борт)**: Виводи `PA6` (CH1), `PA7` (CH2), `PB0` (CH3), `PB1` (CH4).
-* **`TIM4` (Правий борт)**: Виводи `PB6` (CH1), `PB7` (CH2), `PB8` (CH3), `PB9` (CH4).
+* **`TIM4` (Лівий борт)**: Виводи `PB6` (CH1), `PB7` (CH2), `PB8` (CH3), `PB9` (CH4).
+* **`TIM3` (Правий борт)**: Виводи `PA6` (CH1), `PA7` (CH2), `PB0` (CH3), `PB1` (CH4).
 * **`TIM2` (3-я вісь / Додатковий привід)**: Виводи `PA0` (CH1), `PA1` (CH2), `PB10` (CH3), `PC4` (CH4).
 
 Розрахунок частоти ($f_{TIM} = 64\text{ МГц}$ на шині APB1):
@@ -194,5 +194,5 @@ $$f_{PWM} = \frac{f_{TIM}}{(PSC + 1) \cdot (ARR + 1)} = \frac{64\,000\,000}{(15 
 * Побайтовий прийом у кільцевий буфер з виділенням рядків NMEA-0183 (від `$` до `\r`/`\n`).
 
 #### 3.6. Оптичні енкодери коліс (`EXTI14` / `EXTI15`)
-* Лівий енкодер: `PE14`, правий енкодер: `PE15`.
+* Лівий енкодер: `PE15`, правий енкодер: `PE14`.
 * Режим: Наростаючий фронт `GPIO_MODE_IT_RISING`, внутрішня підтяжка. Програмний антибрязкіт: 10 мс. 20 імпульсів на 1 повний оберт колеса.

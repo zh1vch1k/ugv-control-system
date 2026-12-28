@@ -147,10 +147,10 @@ void bridge_task(void* pvParameters) {
 
             case RadioFSM::ACTIVE: {
                 // Прием активных пакетов управления от Ebyte (UART1)
-                uint8_t rx_buffer[sizeof(LoraRxFrame_t)] = {0};
-                int bytes_read = uart_read_bytes(ebyte_cfg->uart_port_num, rx_buffer, sizeof(LoraRxFrame_t), pdMS_TO_TICKS(150));
+                uint8_t rx_buffer[sizeof(RfbpRxFrame_t)] = {0};
+                int bytes_read = uart_read_bytes(ebyte_cfg->uart_port_num, rx_buffer, sizeof(RfbpRxFrame_t), pdMS_TO_TICKS(150));
 
-                if (bytes_read == sizeof(LoraRxFrame_t)) {
+                if (bytes_read == sizeof(RfbpRxFrame_t)) {
                     // 1. Проверяем, не прислала ли базовая станция новый хэндшейк (перезагрузка GS)
                     const HandshakeRx_t* hs = reinterpret_cast<const HandshakeRx_t*>(rx_buffer);
                     if (hs->rx_session_salt == TX_SESSION_SALT) {
@@ -163,14 +163,14 @@ void bridge_task(void* pvParameters) {
                     }
 
                     // 2. Валидация пакета управления перед пересылкой в STM32
-                    const LoraRxFrame_t* frame = reinterpret_cast<const LoraRxFrame_t*>(rx_buffer);
-                    if (frame->payload_len == sizeof(LoraPayload_t)) {
+                    const RfbpRxFrame_t* frame = reinterpret_cast<const RfbpRxFrame_t*>(rx_buffer);
+                    if (frame->payload_len == sizeof(RfbpPayload_t)) {
                         const uint8_t* raw_payload = reinterpret_cast<const uint8_t*>(&(frame->payload));
                         uint8_t crc = CRC8_calc(raw_payload, frame->payload_len);
 
                         if (crc == frame->crc8) {
                             // Пакет абсолютно валиден! Пересылаем его напрямую в STM32H562
-                            uart_write_bytes(stm32_link_port, rx_buffer, sizeof(LoraRxFrame_t));
+                            uart_write_bytes(stm32_link_port, rx_buffer, sizeof(RfbpRxFrame_t));
                             last_packet_time = esp_timer_get_time() / 1000;
                             led_set_status(LedStatus::LoraRx); // Короткая индикация приема
                         } else {

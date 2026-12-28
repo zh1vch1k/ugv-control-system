@@ -192,14 +192,14 @@ void broadcast(void* pv) {
                 ESP_LOGW(TAG, "RS-485 lost during stream! Sending stop frame and aborting radio stream.");
                 // Немедленно шлем нейтральный стоп-кадр в эфир перед разрывом
                 Controller stop_pad = {0xAA, 64, 64, 64, 64, 0, 0, 0};
-                LoraPayload_t stop_payload = convertControllerData(stop_pad);
+                RfbpPayload_t stop_payload = convertControllerData(stop_pad);
                 packetDataTransaction(0x00, 0x01, 0x17, stop_payload, &crypto_ctx, &session_cnt);
                 xEventGroupClearBits(state_event_group, BIT_HANDSHAKE_DONE);
                 break;
             }
 
             if (xQueuePeek(controller_queue_handle, &pad, 0) == pdTRUE) {
-                LoraPayload_t payload = convertControllerData(pad);
+                RfbpPayload_t payload = convertControllerData(pad);
                 packetDataTransaction(0x00, 0x01, 0x17, payload, &crypto_ctx, &session_cnt);
                 lora_count.fetch_add(1, std::memory_order_relaxed);
             }

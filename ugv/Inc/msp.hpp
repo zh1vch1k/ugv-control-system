@@ -23,7 +23,7 @@ namespace config {
         TIM_CHANNEL_4
     };
 
-    inline constexpr uint32_t USART1_BAUDRATE = 115200;
+    inline constexpr uint32_t USART1_BAUDRATE = 256000;
     inline constexpr uint32_t USART2_BAUDRATE = 115200;
     inline constexpr uint32_t UART4_BAUDRATE  = 115200;
     inline constexpr uint32_t USART6_BAUDRATE = 115200;
@@ -38,8 +38,8 @@ namespace config {
     inline constexpr uint8_t REG_LSM6_CTRL3_C   = 0x12;
     inline constexpr uint8_t REG_LSM6_OUTX_L_XL = 0x28;
 
-    inline constexpr uint16_t ENCODER_LEFT_PIN  = GPIO_PIN_14;
-    inline constexpr uint16_t ENCODER_RIGHT_PIN = GPIO_PIN_15;
+    inline constexpr uint16_t ENCODER_LEFT_PIN  = GPIO_PIN_15;
+    inline constexpr uint16_t ENCODER_RIGHT_PIN = GPIO_PIN_14;
 }
 
 struct CheckResult {
@@ -99,6 +99,7 @@ namespace msp {
     bool init_i2c3() noexcept;
     void init_optopairs() noexcept;
     bool init_dma() noexcept;
+    bool start_radar_dma() noexcept;
 
     bool init_all() noexcept;
 
