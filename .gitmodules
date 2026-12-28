@@ -4,3 +4,6 @@
 [submodule "vision_system"]
 	path = vision_system
 	url = https://github.com/zh1vch1k/rpi5-vision-pipeline
+[submodule "ground_station/telemetry_ui"]
+	path = ground_station/telemetry_ui
+	url = https://github.com/zh1vch1k/ugv-ground-station
